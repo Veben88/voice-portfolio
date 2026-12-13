@@ -15,7 +15,7 @@
     // Адрес Cloudflare Worker, который пересылает заявку в Telegram,
     // например 'https://voice-order.ваш-поддомен.workers.dev' (см. README, раздел 6).
     // Пока пусто, заявка собирается в письмо: кнопка-ссылка mailto: на formEmail.
-    formEndpoint: '',
+    formEndpoint: 'https://morning-wind-45e6.vanya-shubin-030.workers.dev/',
     formEmail: 'vanya.shubin.030@gmail.com',
     videosUrl: 'data/videos.json',
     stats: [100, 10, 25]
