@@ -1333,3 +1333,82 @@ body {
   flex-direction: column;
   justify-content: flex-start;
 }
+
+/* Окно уведомления о заявке (создаётся в js/main.js) */
+.vo-nbox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  width: 100%;
+  max-width: 520px;
+  padding: 40px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+
+.vo-nbox .vo-disp {
+  font-size: 36px;
+  line-height: 1.1;
+}
+
+.vo-nbox p {
+  font-size: 18px;
+}
+
+.vo-nactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.vo-nicon .vo-nerr,
+.vo-nfail .vo-nicon .vo-nok {
+  display: none;
+}
+
+.vo-nfail .vo-nicon .vo-nerr {
+  display: inline;
+}
+
+.vo-nbox a:focus-visible,
+.vo-nbox button:focus-visible {
+  outline-color: var(--ink);
+}
+
+.vo-notice.vo-show .vo-nbox {
+  animation: voNotice .35s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes voNotice {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vo-notice.vo-show .vo-nbox {
+    animation: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .vo-nbox {
+    max-width: none;
+    padding: 28px 20px 32px;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .vo-nbox .vo-disp {
+    font-size: 30px;
+  }
+}

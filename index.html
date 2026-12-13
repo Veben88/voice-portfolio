@@ -35,8 +35,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Ruslan+Display&display=swap">
 
-  <link rel="stylesheet" href="css/style.css">
-  <script src="js/main.js" defer></script>
+  <!-- ?v=dev при публикации заменяется на номер коммита, чтобы браузер не брал старые файлы из кэша -->
+  <link rel="stylesheet" href="css/style.css?v=dev">
+  <script src="js/main.js?v=dev" defer></script>
 
   <script type="application/ld+json">
   {
@@ -183,7 +184,7 @@
             <div class="vo-hp" aria-hidden="true"><label for="vo-website">Сайт (не заполняйте)</label><input id="vo-website" name="website" type="text" tabindex="-1" autocomplete="off" value=""></div>
             <label class="vo-agree"><input type="checkbox" id="vo-agree" name="agree"> Согласен на обработку персональных данных</label>
             <div class="vo-err" id="vo-err" role="alert"></div>
-            <button class="vo-pill vo-dark" type="submit" id="vo-send" style="align-self:flex-start">Отправить заявку <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
+            <button class="vo-pill vo-dark" type="submit" id="vo-send" style="align-self:flex-start"><span class="vo-sendtxt">Отправить заявку</span> <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
           </form>
           <div class="vo-done" id="vo-done">
             <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m8 12.5 3 3 5-6"/></svg>
