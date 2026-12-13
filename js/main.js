@@ -233,9 +233,12 @@
       grid.appendChild(el('p', 'vo-empty', 'Не удалось загрузить список работ. Обновите страницу чуть позже.'));
     });
 
-  /* ===================== Плеер ===================== */
+  /* ===================== Окна: плеер и уведомление ===================== */
   var modal = $('vo-modal');
+  var notice = buildNotice();
   var lastFocus = null;
+
+  function lockPage(on) { document.body.classList.toggle('vo-lock', on); }
 
   function openModal(v) {
     lastFocus = document.activeElement;
@@ -246,14 +249,14 @@
     box.innerHTML = '';
     box.appendChild(playerFor(v.url, v.title));
     modal.classList.add('vo-show');
-    document.body.classList.add('vo-lock');
+    lockPage(true);
     $('vo-close').focus();
   }
 
   function closeModal() {
     if (!modal.classList.contains('vo-show')) return;
     modal.classList.remove('vo-show');
-    document.body.classList.remove('vo-lock');
+    lockPage(false);
     $('vo-video').innerHTML = '';
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
@@ -265,19 +268,81 @@
   $('vo-close').addEventListener('click', closeModal);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
 
+  // Окно уведомления о заявке создаётся из JS: так оно не зависит от версии index.html
+  function buildNotice() {
+    var wrap = el('div', 'vo-modal vo-notice');
+    wrap.id = 'vo-notice';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'vo-ntitle');
+    wrap.setAttribute('aria-describedby', 'vo-ntext');
+    wrap.innerHTML =
+      '<div class="vo-nbox">' +
+        '<svg class="vo-nicon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="vo-nok" d="m8 12.5 3 3 5-6"/><path class="vo-nerr" d="M15 9l-6 6M9 9l6 6"/></svg>' +
+        '<div class="vo-disp" id="vo-ntitle"></div>' +
+        '<p id="vo-ntext"></p>' +
+        '<div class="vo-nactions">' +
+          '<a class="vo-pill vo-dark" id="vo-nlink" href="#" target="_blank" rel="noopener"><span></span> <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>' +
+          '<button class="vo-ghost" type="button" id="vo-nclose">Хорошо</button>' +
+        '</div>' +
+      '</div>';
+    root.appendChild(wrap);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) closeNotice(); });
+    wrap.querySelector('#vo-nclose').addEventListener('click', closeNotice);
+    wrap.querySelector('#vo-nlink').addEventListener('click', function () { setTimeout(closeNotice, 0); });
+    return wrap;
+  }
+
+  // opts: { ok, title, text, link: { href, text, newTab }, returnTo: элемент для фокуса после закрытия }
+  var noticeReturn = null;
+  function showNotice(opts) {
+    noticeReturn = opts.returnTo || null;
+    notice.classList.toggle('vo-nfail', !opts.ok);
+    notice.querySelector('#vo-ntitle').textContent = opts.title;
+    notice.querySelector('#vo-ntext').textContent = opts.text;
+    var link = notice.querySelector('#vo-nlink');
+    if (opts.link) {
+      link.href = opts.link.href;
+      link.querySelector('span').textContent = opts.link.text;
+      if (opts.link.newTab) link.setAttribute('target', '_blank'); else link.removeAttribute('target');
+      link.style.display = '';
+    } else {
+      link.style.display = 'none';
+    }
+    notice.classList.add('vo-show');
+    lockPage(true);
+    notice.querySelector('#vo-nclose').focus();
+  }
+
+  function closeNotice() {
+    if (!notice.classList.contains('vo-show')) return;
+    notice.classList.remove('vo-show');
+    lockPage(false);
+    if (noticeReturn && noticeReturn.focus) noticeReturn.focus();
+  }
+
+  function trapFocus(box, e) {
+    var f = Array.prototype.filter.call(
+      box.querySelectorAll('button, iframe, video, audio, a[href]'),
+      function (n) { return n.offsetParent !== null; }
+    );
+    if (!f.length) return;
+    var first = f[0];
+    var last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
+      if (notice.classList.contains('vo-show')) { closeNotice(); return; }
       closeModal();
       if (nav.classList.contains('vo-show')) { setMenu(false); burger.focus(); }
     }
-    // Фокус не уходит из открытого плеера
-    if (e.key === 'Tab' && modal.classList.contains('vo-show')) {
-      var f = modal.querySelectorAll('button, iframe, video, audio, a[href]');
-      if (!f.length) return;
-      var first = f[0];
-      var last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    // Фокус не уходит из открытого окна
+    if (e.key === 'Tab') {
+      if (notice.classList.contains('vo-show')) trapFocus(notice, e);
+      else if (modal.classList.contains('vo-show')) trapFocus(modal, e);
     }
   });
 
@@ -310,11 +375,46 @@
   var err = $('vo-err');
   var send = $('vo-send');
   var mail = $('vo-mail');
+  var sendLabel = send.querySelector('.vo-sendtxt');
+  var SEND_TEXT = 'Отправить заявку';
+  var FAIL_TEXT = 'Не удалось отправить заявку. Напишите мне в Telegram.';
+
+  // Значение поля по имени; пустая строка, если поля нет (например, в старой версии страницы из кэша)
+  function val(name) {
+    var n = form.elements[name];
+    return n && typeof n.value === 'string' ? n.value : '';
+  }
+
+  function setSending(on) {
+    send.disabled = on;
+    send.setAttribute('aria-busy', on ? 'true' : 'false');
+    if (sendLabel) sendLabel.textContent = on ? 'Отправляю…' : SEND_TEXT;
+  }
 
   function showDone() {
     form.style.display = 'none';
     done.style.display = 'flex';
-    $('vo-donetitle').focus();
+  }
+
+  function sentOk() {
+    showDone();
+    showNotice({
+      ok: true,
+      title: 'Заявка отправлена',
+      text: DONE_TEXT,
+      returnTo: $('vo-donetitle')
+    });
+  }
+
+  function sendFailed() {
+    err.textContent = FAIL_TEXT;
+    showNotice({
+      ok: false,
+      title: 'Не отправилось',
+      text: 'Не удалось отправить заявку. Проверьте интернет и попробуйте ещё раз или напишите мне в Telegram.',
+      link: { href: CONFIG.telegramLink, text: 'Написать в Telegram', newTab: true },
+      returnTo: send
+    });
   }
 
   $('vo-again').addEventListener('click', function () {
@@ -332,15 +432,26 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    try {
+      submitOrder();
+    } catch (ex) {
+      // Что бы ни случилось, человек должен увидеть результат, а не «ничего»
+      setSending(false);
+      sendFailed();
+    }
+  });
+
+  function submitOrder() {
     err.textContent = '';
     var f = form.elements;
 
     // Ловушка: поле website скрыто от людей, его заполняют только боты. Делаем вид, что всё отправлено.
-    if (f.website.value) { showDone(); return; }
+    var trap = val('website') || val('_gotcha');
+    if (trap) { sentOk(); return; }
 
-    if (!f.name.value.trim() || !f.contact.value.trim()) {
+    if (!val('name').trim() || !val('contact').trim()) {
       err.textContent = 'Укажите имя и контакт для связи.';
-      (f.name.value.trim() ? f.contact : f.name).focus();
+      (val('name').trim() ? f.contact : f.name).focus();
       return;
     }
     if (!$('vo-agree').checked) {
@@ -350,32 +461,36 @@
     }
 
     var data = {
-      name: f.name.value.trim(),
-      contact: f.contact.value.trim(),
+      name: val('name').trim(),
+      contact: val('contact').trim(),
       type: type,
-      volume: f.volume.value.trim(),
-      deadline: f.deadline.value,
-      description: f.description.value.trim(),
-      link: f.link.value.trim(),
-      website: f.website.value
+      volume: val('volume').trim(),
+      deadline: val('deadline'),
+      description: val('description').trim(),
+      link: val('link').trim(),
+      website: ''
     };
 
     if (CONFIG.formEndpoint) {
       // Заявка уходит в Cloudflare Worker (worker/telegram-worker.js), он пересылает её в Telegram
-      send.disabled = true;
+      setSending(true);
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
       fetch(CONFIG.formEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(data)
+        body: JSON.stringify(data),
+        signal: ctrl ? ctrl.signal : undefined
       })
         .then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
-          showDone();
+          sentOk();
         })
-        .catch(function () {
-          err.textContent = 'Не удалось отправить заявку. Напишите мне в Telegram.';
-        })
-        .then(function () { send.disabled = false; });
+        .catch(sendFailed)
+        .then(function () {
+          if (timer) clearTimeout(timer);
+          setSending(false);
+        });
       return;
     }
 
@@ -387,11 +502,19 @@
       '\nДедлайн: ' + data.deadline +
       '\nОписание: ' + data.description +
       '\nСсылка: ' + data.link;
-    mail.href = 'mailto:' + CONFIG.formEmail +
+    var href = 'mailto:' + CONFIG.formEmail +
       '?subject=' + encodeURIComponent('Заказ озвучки: ' + data.type) +
       '&body=' + encodeURIComponent(body);
+    mail.href = href;
     mail.style.display = '';
     $('vo-donetxt').textContent = 'Заявка готова. Нажмите кнопку ниже, чтобы отправить её письмом.';
     showDone();
-  });
+    showNotice({
+      ok: true,
+      title: 'Заявка готова',
+      text: 'Осталось отправить её письмом: нажмите кнопку ниже, откроется почта с заполненной заявкой.',
+      link: { href: href, text: 'Открыть письмо', newTab: false },
+      returnTo: $('vo-donetitle')
+    });
+  }
 })();
