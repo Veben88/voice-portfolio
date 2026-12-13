@@ -1,0 +1,51 @@
+name: Публикация на GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Одна публикация за раз; уже начатую не прерываем
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Настроить Pages
+        uses: actions/configure-pages@v5
+
+      - name: Проверить data/videos.json
+        run: python3 -c "import json; d=json.load(open('data/videos.json', encoding='utf-8')); assert isinstance(d, list), 'videos.json должен быть массивом'"
+
+      - name: Собрать файлы сайта (без _source/)
+        run: |
+          mkdir -p _site
+          cp -R index.html robots.txt sitemap.xml .nojekyll css js assets data admin _site/
+          find _site -type f | sort
+
+      - name: Загрузить артефакт
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать
+        id: deployment
+        uses: actions/deploy-pages@v4

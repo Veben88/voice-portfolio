@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <!-- Страница может обращаться только к api.github.com: токен никуда больше не уйдёт -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>Админка роликов — Иван Шубин</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <header class="ad-head">
+    <h1>Админка роликов</h1>
+    <a class="ad-link" href="../">← На сайт</a>
+  </header>
+
+  <main class="ad-main">
+    <section class="ad-card" id="ad-auth" aria-labelledby="ad-auth-title">
+      <h2 id="ad-auth-title">Подключение к GitHub</h2>
+      <p class="ad-muted">Нужен fine-grained token с правом <b>Contents: Read and write</b> только на этот репозиторий (инструкция в README). Токен хранится только в этом браузере (localStorage) и отправляется только на api.github.com.</p>
+      <form id="ad-auth-form" class="ad-grid" autocomplete="off">
+        <label class="ad-field ad-wide">Токен
+          <input id="ad-token" type="password" spellcheck="false" placeholder="github_pat_…" required>
+        </label>
+        <label class="ad-field">Владелец репозитория
+          <input id="ad-owner" type="text" spellcheck="false" required>
+        </label>
+        <label class="ad-field">Репозиторий
+          <input id="ad-repo" type="text" spellcheck="false" required>
+        </label>
+        <label class="ad-field">Ветка
+          <input id="ad-branch" type="text" spellcheck="false" value="main" required>
+        </label>
+        <label class="ad-field">Файл
+          <input id="ad-path" type="text" spellcheck="false" value="data/videos.json" required>
+        </label>
+        <div class="ad-actions ad-wide">
+          <button class="ad-btn ad-primary" type="submit">Подключиться и загрузить</button>
+          <button class="ad-btn" type="button" id="ad-logout">Выйти и удалить токен</button>
+        </div>
+      </form>
+    </section>
+
+    <p class="ad-status" id="ad-status" role="status" aria-live="polite"></p>
+
+    <section class="ad-card" id="ad-list-card" hidden aria-labelledby="ad-list-title">
+      <div class="ad-toolbar">
+        <h2 id="ad-list-title">Ролики <span class="ad-muted" id="ad-count"></span></h2>
+        <div class="ad-actions">
+          <button class="ad-btn" type="button" id="ad-add">+ Добавить ролик</button>
+          <button class="ad-btn" type="button" id="ad-reload">Загрузить заново</button>
+          <button class="ad-btn ad-primary" type="button" id="ad-save" disabled>Сохранить на GitHub</button>
+        </div>
+      </div>
+      <p class="ad-muted" id="ad-dirty" hidden>Есть несохранённые изменения. Они попадут на сайт после «Сохранить на GitHub».</p>
+      <ol class="ad-list" id="ad-list"></ol>
+    </section>
+  </main>
+
+  <dialog class="ad-dialog" id="ad-dialog" aria-labelledby="ad-dialog-title">
+    <form id="ad-edit" method="dialog" class="ad-grid">
+      <h2 class="ad-wide" id="ad-dialog-title">Ролик</h2>
+      <label class="ad-field">Категория
+        <input id="ad-cat" type="text" list="ad-cats" required>
+        <datalist id="ad-cats"></datalist>
+      </label>
+      <label class="ad-field">Название
+        <input id="ad-title" type="text" required>
+      </label>
+      <label class="ad-field ad-wide">Подпись (роль, год, автор…)
+        <input id="ad-meta" type="text">
+      </label>
+      <label class="ad-field ad-wide">Ссылка на ролик
+        <input id="ad-url" type="url" placeholder="https://youtu.be/… · rutube.ru/video/… · vkvideo.ru/video-… · файл .mp4/.mp3">
+      </label>
+      <label class="ad-field ad-wide">Превью (картинка, необязательно)
+        <input id="ad-thumb" type="url" placeholder="Для YouTube подставится автоматически">
+      </label>
+      <label class="ad-check ad-wide"><input id="ad-hidden" type="checkbox"> Скрыть на сайте</label>
+      <div class="ad-preview ad-wide" id="ad-preview" aria-live="polite"></div>
+      <p class="ad-error ad-wide" id="ad-edit-err" role="alert"></p>
+      <div class="ad-actions ad-wide">
+        <button class="ad-btn ad-primary" type="submit" value="ok">Готово</button>
+        <button class="ad-btn" type="button" id="ad-cancel">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
