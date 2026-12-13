@@ -169,18 +169,18 @@
         <div class="vo-formbox">
           <form class="vo-form" id="vo-form" novalidate>
             <div class="vo-row">
-              <div><label class="vo-lbl" for="vo-name">Ваше имя</label><input class="vo-in" id="vo-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться"></div>
-              <div><label class="vo-lbl" for="vo-contact">Email или Telegram</label><input class="vo-in" id="vo-contact" name="contact" type="text" autocomplete="email" placeholder="@ник или почта"></div>
+              <div><label class="vo-lbl" for="vo-name">Ваше имя</label><input class="vo-in" id="vo-name" name="name" type="text" autocomplete="name" maxlength="100" placeholder="Как к вам обращаться"></div>
+              <div><label class="vo-lbl" for="vo-contact">Email или Telegram</label><input class="vo-in" id="vo-contact" name="contact" type="text" autocomplete="email" maxlength="150" placeholder="@ник или почта"></div>
             </div>
             <div role="group" aria-labelledby="vo-types-lbl"><div class="vo-lbl" id="vo-types-lbl">Тип проекта</div><div class="vo-types" id="vo-types"></div></div>
             <div class="vo-row">
-              <div><label class="vo-lbl" for="vo-len">Хронометраж или объём</label><input class="vo-in" id="vo-len" name="volume" type="text" placeholder="Например, 5 минут"></div>
+              <div><label class="vo-lbl" for="vo-len">Хронометраж или объём</label><input class="vo-in" id="vo-len" name="volume" type="text" maxlength="100" placeholder="Например, 5 минут"></div>
               <div><label class="vo-lbl" for="vo-date">Дедлайн</label><input class="vo-in" id="vo-date" name="deadline" type="date"></div>
             </div>
-            <div><label class="vo-lbl" for="vo-desc">Описание проекта</label><textarea class="vo-in" id="vo-desc" name="description" rows="4" placeholder="Что нужно озвучить, для какой платформы, какой тон"></textarea></div>
-            <div><label class="vo-lbl" for="vo-link">Ссылка на материалы</label><input class="vo-in" id="vo-link" name="link" type="text" inputmode="url" placeholder="Ссылка на текст, видео или референс"></div>
-            <!-- Поле-ловушка для спам-ботов: люди его не видят и не заполняют -->
-            <div class="vo-hp" aria-hidden="true"><label for="vo-gotcha">Не заполняйте это поле</label><input id="vo-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off"></div>
+            <div><label class="vo-lbl" for="vo-desc">Описание проекта</label><textarea class="vo-in" id="vo-desc" name="description" rows="4" maxlength="2000" placeholder="Что нужно озвучить, для какой платформы, какой тон"></textarea></div>
+            <div><label class="vo-lbl" for="vo-link">Ссылка на материалы</label><input class="vo-in" id="vo-link" name="link" type="text" inputmode="url" maxlength="500" placeholder="Ссылка на текст, видео или референс"></div>
+            <!-- Поле-ловушка для спам-ботов: скрыто через CSS, люди его не видят и не заполняют -->
+            <div class="vo-hp" aria-hidden="true"><label for="vo-website">Сайт (не заполняйте)</label><input id="vo-website" name="website" type="text" tabindex="-1" autocomplete="off" value=""></div>
             <label class="vo-agree"><input type="checkbox" id="vo-agree" name="agree"> Согласен на обработку персональных данных</label>
             <div class="vo-err" id="vo-err" role="alert"></div>
             <button class="vo-pill vo-dark" type="submit" id="vo-send" style="align-self:flex-start">Отправить заявку <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F2227" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
