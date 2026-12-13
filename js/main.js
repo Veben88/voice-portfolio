@@ -12,7 +12,8 @@
     name2: 'Иван Шубин',
     phone: '+7 914 405-90-52',
     telegramLink: 'https://t.me/veben8',
-    // Адрес формы Formspree, например 'https://formspree.io/f/abcdwxyz' (см. README).
+    // Адрес Cloudflare Worker, который пересылает заявку в Telegram,
+    // например 'https://voice-order.ваш-поддомен.workers.dev' (см. README, раздел 6).
     // Пока пусто, заявка собирается в письмо: кнопка-ссылка mailto: на formEmail.
     formEndpoint: '',
     formEmail: 'vanya.shubin.030@gmail.com',
@@ -334,8 +335,8 @@
     err.textContent = '';
     var f = form.elements;
 
-    // Ловушка: поле скрыто от людей, его заполняют только боты. Делаем вид, что всё отправлено.
-    if (f._gotcha.value) { showDone(); return; }
+    // Ловушка: поле website скрыто от людей, его заполняют только боты. Делаем вид, что всё отправлено.
+    if (f.website.value) { showDone(); return; }
 
     if (!f.name.value.trim() || !f.contact.value.trim()) {
       err.textContent = 'Укажите имя и контакт для связи.';
@@ -355,18 +356,17 @@
       volume: f.volume.value.trim(),
       deadline: f.deadline.value,
       description: f.description.value.trim(),
-      link: f.link.value.trim()
+      link: f.link.value.trim(),
+      website: f.website.value
     };
 
     if (CONFIG.formEndpoint) {
-      var payload = Object.assign({ _subject: 'Заказ озвучки: ' + data.type }, data);
-      // Если клиент указал почту, Formspree подставит её в «Ответить»
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.contact)) payload.email = data.contact;
+      // Заявка уходит в Cloudflare Worker (worker/telegram-worker.js), он пересылает её в Telegram
       send.disabled = true;
       fetch(CONFIG.formEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(data)
       })
         .then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -379,7 +379,7 @@
       return;
     }
 
-    // Запасной вариант без Formspree: письмо открывается кликом по ссылке mailto:
+    // Запасной вариант, пока formEndpoint пуст: письмо открывается кликом по ссылке mailto:
     var body = 'Имя: ' + data.name +
       '\nКонтакт: ' + data.contact +
       '\nТип проекта: ' + data.type +
