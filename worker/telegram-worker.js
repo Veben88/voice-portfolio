@@ -51,7 +51,10 @@ export default {
 
     if (!originOk) return json({ ok: false, error: 'origin' }, 403);
 
-    if (!env.BOT_TOKEN || !env.CHAT_ID) {
+    // Частые ошибки при вставке секретов: пробелы, кавычки, лишний префикс «bot» у токена
+    const botToken = String(env.BOT_TOKEN || '').trim().replace(/^["']|["']$/g, '').replace(/^bot/i, '');
+    const chatId = String(env.CHAT_ID || '').trim().replace(/^["']|["']$/g, '');
+    if (!botToken || !chatId) {
       return json({ ok: false, error: 'config' }, 500, origin);
     }
 
@@ -102,11 +105,11 @@ export default {
 
     let tg;
     try {
-      tg = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
+      tg = await fetch('https://api.telegram.org/bot' + botToken + '/sendMessage', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          chat_id: env.CHAT_ID,
+          chat_id: chatId,
           text: lines.join('\n'),
           parse_mode: 'HTML',
           link_preview_options: { is_disabled: true }
@@ -117,9 +120,13 @@ export default {
     }
 
     if (!tg.ok) {
-      // В лог пишем только код ответа: ни токена, ни текста заявки
-      console.log('Telegram API error, status ' + tg.status);
-      return json({ ok: false, error: 'telegram' }, 502, origin);
+      // В лог и в ответ идут только код и описание ошибки Telegram: ни токена, ни текста заявки.
+      // 401 Unauthorized — неверный BOT_TOKEN; 400 chat not found — неверный CHAT_ID;
+      // 403 Forbidden — бот не может писать в этот чат (не нажали Start или указан id бота).
+      let reason = '';
+      try { reason = String((await tg.json()).description || '').slice(0, 200); } catch (e) { reason = ''; }
+      console.log('Telegram API error ' + tg.status + ': ' + reason);
+      return json({ ok: false, error: 'telegram', telegram_status: tg.status, telegram_error: reason }, 502, origin);
     }
 
     return json({ ok: true }, 200, origin);

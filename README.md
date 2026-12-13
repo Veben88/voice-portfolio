@@ -172,7 +172,13 @@ formEndpoint: 'https://voice-order.<ваш-поддомен>.workers.dev',
 Если что-то не так, в Cloudflare откройте воркер → **Logs** (Real-time logs) и отправьте заявку ещё раз:
 - на сайте «Не удалось отправить заявку», в консоли браузера ошибка CORS или ответ 403: не совпадает `ALLOWED_ORIGIN` (проверьте, что там нет пути и `/` в конце);
 - ответ 500 `config`: не заданы `BOT_TOKEN` или `CHAT_ID`;
-- ответ 502 `telegram`: неверный токен или chat_id, либо вы не нажали Start у бота.
+- ответ 502 `telegram`: Telegram отклонил сообщение. Причина видна в поле `telegram_error` ответа (вкладка Network в браузере) и в логах воркера:
+  - `401 Unauthorized`: неверный `BOT_TOKEN`. Скопируйте токен из @BotFather заново целиком, вместе с цифрами до двоеточия;
+  - `400 Bad Request: chat not found`: неверный `CHAT_ID` или вы ещё не нажали Start у бота;
+  - `403 Forbidden: bots can't send messages to bots`: в `CHAT_ID` вписан id самого бота (число из токена до двоеточия), а нужен ваш id из `getUpdates`, из блока `"chat"`;
+  - `403 Forbidden: bot was blocked by the user`: бот заблокирован в Telegram, разблокируйте его и нажмите Start.
+
+Пробелы, кавычки и лишний префикс `bot` в секретах воркер убирает сам.
 
 ### Что делает воркер
 - Отвечает на `OPTIONS` (CORS) и принимает только `POST` с `Content-Type: application/json` и с Origin из `ALLOWED_ORIGIN`. Остальное отклоняет (403, 405, 415).
